@@ -1,0 +1,161 @@
+Database Systems
+
+Individual Assignment
+
+Section 7.24
+
+MariaDB [(none)]> create database projectsdb;
+Query OK, 1 row affected (0.004 sec)
+
+MariaDB [(none)]> use projectsdb;
+Database changed
+
+
+MariaDB [projectsdb]> create table department (deptNo varchar(5) primary key not null, deptName varchar(50), mgrEmpNo varchar(5));
+
+Query OK, 0 rows affected (0.076 sec)
+
+
+MariaDB [projectsdb]> create table employee (empNo varchar(5) primary key not null, fName varchar(30), lName varchar(30), address varchar(30), DOB date, sex
+ enum('M', 'F'), position enum('Manager', 'Team Leader', 'Analyst', 'Software Developer'),  deptNo varchar(5), foreign key (deptNo) references Department(de
+ptNo));
+
+Query OK, 0 rows affected (0.089 sec)
+
+
+MariaDB [projectsdb]> alter table department add foreign key (mgrEmpNo) references employee (empNo);
+
+Query OK, 0 rows affected (0.109 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+
+MariaDB [projectsdb]> create table project (projNo varchar(5) primary key not null, projName varchar(50), deptNo varchar(5), foreign key (deptNo) references Department(deptNo));
+
+Query OK, 0 rows affected (0.029 sec)
+
+
+MariaDB [projectsdb]> create table worksOn (empNo varchar(5), projNo varchar(5), dateWorked date, hoursWorked int, primary key (empNo, projNo, dateWorked), foreign key (empNo) references employee (empNo), foreign key (projNo) references project (projNo), constraint chk_hrs check (hoursWorked >= 0 and hoursWorked <= 40));
+
+Query OK, 0 rows affected (0.041 sec)
+
+Section 7.25
+
+MariaDB [projectsdb]> create view projects_female_managers as select projNo, projName, department.deptNo, mgrEmpNo from project inner join department
+ on project.deptNo = department.deptNo inner join employee on department.mgrEmpNo = employee.empNo where sex = 'F' order by projNo;
+
+Query OK, 0 rows affected (0.027 sec)
+MariaDB [projectsdb]> select * from projects_female_managers;
++--------+-------------------+--------+----------+
+| projNo | projName          | deptNo | mgrEmpNo |
++--------+-------------------+--------+----------+
+|      2 | Budget Review     |      2 |        2 |
+|      3 | Staff Audit       |      3 |        4 |
+|      6 | Data Migration    |      2 |        2 |
+|      7 | Payroll System    |      3 |        4 |
+|      8 | Security Overhaul |      5 |       10 |
+|     10 | Cloud Integration |      5 |       10 |
++--------+-------------------+--------+----------+
+6 rows in set (0.003 sec)
+
+
+Section 7.26
+
+MariaDB [projectsdb]> create view view2 as select employee.empNo, fName, lName, projName, hoursWorked from employee inner join worksOn on employee.em
+pNo = worksOn.empNo inner join project on worksOn.projNo = project.projNo;
+
+Query OK, 0 rows affected (0.029 sec)
+
+
+
+MariaDB [projectsdb]> select * from view2;
++-------+---------+---------+-------------------+-------------+
+| empNo | fName   | lName   | projName          | hoursWorked |
++-------+---------+---------+-------------------+-------------+
+|     1 | James   | Smith   | System Upgrade    |           8 |
+|     2 | Sarah   | Johnson | Budget Review     |           6 |
+|     3 | Michael | Brown   | System Upgrade    |           7 |
+|     4 | Emily   | Davis   | Staff Audit       |           5 |
+|     5 | Daniel  | Wilson  | Data Migration    |           8 |
+|     6 | Aisha   | Mensah  | Recruitment Drive |           4 |
+|     7 | Kwame   | Asante  | Security Overhaul |           9 |
+|     8 | Linda   | Taylor  | Payroll System    |           6 |
+|     9 | Robert  | Moore   | Training Program  |           7 |
+|    10 | Grace   | Osei    | Cloud Integration |           8 |
++-------+---------+---------+-------------------+-------------+
+10 rows in set (0.022 sec)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Section 7.27
+
+MariaDB [projectsdb]> select * from empProject;
++-------+--------+------------+
+| empNo | projNo | totalHours |
++-------+--------+------------+
+| E1    | P2     |          6 |
+| E1    | P4     |          7 |
+| E1    | SCCS   |          8 |
+| E2    | SCCS   |          5 |
+| E3    | SCCS   |          8 |
+| E4    | P3     |          4 |
+| E5    | P6     |          9 |
+| E6    | P5     |          6 |
+| E7    | P8     |          7 |
+| E8    | P7     |          8 |
++-------+--------+------------+
+10 rows in set (0.005 sec)
+
+MariaDB [projectsdb]> select projNo from EmpProject where projNo = 'SCCS';
++--------+
+| projNo |
++--------+
+| SCCS   |
+| SCCS   |
+| SCCS   |
++--------+
+3 rows in set (0.003 sec)
+
+
+MariaDB [projectsdb]> select count(projNo) from EmpProject where empNo ='E1';
++---------------+
+| count(projNo) |
++---------------+
+|             3 |
++---------------+
+1 row in set (0.001 sec)
+
+
+MariaDB [projectsdb]> select empNo, totalHours from EmpProject group by empNo;
++-------+------------+
+| empNo | totalHours |
++-------+------------+
+| E1    |          6 |
+| E2    |          5 |
+| E3    |          8 |
+| E4    |          4 |
+| E5    |          9 |
+| E6    |          6 |
+| E7    |          7 |
+| E8    |          8 |
++-------+------------+
+8 rows in set (0.005 sec)
+
+
+Section 7.28
+
+Materialized views store physical snapshots of their query’s results. So in this case, ExpensiveParts literally holds a list of part numbers where partCost > 1000. The situation where we can’t avoid accessing the base table is when a price update would disqualify that part, in the sense that it’ll bring it below the threshold required.
